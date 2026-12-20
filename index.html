@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#14213d" />
+  <title>Quiz Adventure – Machbarkeitstest P2P</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>P2P-Machbarkeitstest</h1>
+    <div id="badges"></div>
+  </header>
+
+  <main id="app">
+    <!-- Startauswahl -->
+    <section id="v-start" class="view">
+      <p class="hint">Alle Geräte müssen im selben WLAN sein. Diese Seite muss vorher einmal mit Internet geöffnet worden sein (danach offline nutzbar).</p>
+      <label>Gerätename <input id="name" maxlength="20" placeholder="z. B. iPhone A" /></label>
+      <button id="btn-host" class="primary">Spielleitung starten (Host)</button>
+      <button id="btn-join-scan">Als Team beitreten: QR mit Kamera scannen</button>
+      <button id="btn-join-code">Mit Code beitreten (TV/Laptop ohne Kamera)</button>
+      <details>
+        <summary>Hinweis für Team-Handys</summary>
+        <p>Am einfachsten: den QR-Code der Spielleitung mit der normalen Kamera-App scannen. Dann öffnet sich diese Seite direkt mit dem Verbindungsangebot.</p>
+      </details>
+    </section>
+
+    <!-- Beitritt: Rolle wählen, wenn ein Angebot vorliegt -->
+    <section id="v-join" class="view" hidden>
+      <h2>Verbindungsangebot erhalten</h2>
+      <p id="join-info" class="mono small"></p>
+      <label>Gerätename <input id="join-name" maxlength="20" placeholder="z. B. Android B" /></label>
+      <div class="row">
+        <button id="btn-as-team" class="primary">Als Team beitreten</button>
+        <button id="btn-as-display">Als Anzeige (TV) beitreten</button>
+      </div>
+    </section>
+
+    <!-- Code-Eingabe für Geräte ohne Kamera -->
+    <section id="v-code" class="view" hidden>
+      <h2>Code der Spielleitung eintippen</h2>
+      <p class="hint">Auf der Spielleitung „Code zum Abtippen“ wählen. Groß/klein und Leerzeichen sind egal.</p>
+      <textarea id="code-input" rows="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea>
+      <button id="btn-code-ok" class="primary">Weiter</button>
+      <p id="code-err" class="err"></p>
+    </section>
+
+    <!-- Client wartet: Antwort-QR zeigen -->
+    <section id="v-answer" class="view" hidden>
+      <h2>Bitte mit der Spielleitung scannen</h2>
+      <div id="answer-qr" class="qr big"></div>
+      <p id="answer-diag" class="mono small"></p>
+      <p class="hint">Die Spielleitung richtet ihre Kamera auf diesen Code. Danach verbindet sich das Gerät automatisch.</p>
+    </section>
+
+    <!-- Client verbunden -->
+    <section id="v-client" class="view" hidden>
+      <h2 id="client-title">Verbunden</h2>
+      <div id="client-status" class="status"></div>
+      <div id="client-roster" class="small"></div>
+      <div class="row">
+        <input id="client-msg" placeholder="Nachricht an die Spielleitung" />
+        <button id="btn-client-send">Senden</button>
+      </div>
+      <button id="btn-client-stress">Stresstest: 200 Nachrichten an Host</button>
+      <div id="client-feed" class="feed"></div>
+    </section>
+
+    <!-- Host -->
+    <section id="v-host" class="view" hidden>
+      <div id="host-status" class="status"></div>
+      <button id="btn-add" class="primary">Gerät hinzufügen</button>
+
+      <div id="add-panel" class="panel" hidden>
+        <p><b>1.</b> Gerät scannt diesen Code (normale Kamera-App reicht):</p>
+        <div id="offer-qr" class="qr"></div>
+        <p id="offer-diag" class="mono small"></p>
+        <button id="btn-show-code">Code zum Abtippen anzeigen (TV/Laptop)</button>
+        <p id="offer-code" class="mono code" hidden></p>
+        <p><b>2.</b> Kamera auf den Antwort-Code des Geräts richten:</p>
+        <div class="cam"><video id="cam" playsinline muted></video></div>
+        <p id="scan-state" class="small"></p>
+        <button id="btn-add-cancel">Fertig / Abbrechen</button>
+      </div>
+
+      <h2>Verbundene Geräte</h2>
+      <div id="peers"></div>
+
+      <h2>Nachricht an alle</h2>
+      <div class="row">
+        <input id="host-msg" placeholder="Nachricht an alle Geräte" />
+        <button id="btn-host-send">Senden</button>
+      </div>
+
+      <h2>Mein Team (Spielleitung spielt mit)</h2>
+      <div class="row">
+        <input id="own-team-msg" placeholder="Antwort meines Teams" />
+        <button id="btn-own-send">Als mein Team senden</button>
+      </div>
+
+      <div id="host-feed" class="feed"></div>
+    </section>
+
+    <!-- Anzeige (TV) -->
+    <section id="v-display" class="view" hidden>
+      <div id="display-status" class="status"></div>
+      <h2>Anzeige</h2>
+      <div id="display-roster" class="tv-roster"></div>
+      <div id="display-feed" class="tv-feed"></div>
+      <div class="row">
+        <button id="btn-display-ack">Rückmeldung an Host senden</button>
+        <button id="btn-display-stress">Stresstest: 200 an Host</button>
+      </div>
+    </section>
+
+    <!-- Scanner für Clients -->
+    <section id="v-scan" class="view" hidden>
+      <h2>QR-Code der Spielleitung scannen</h2>
+      <div class="cam"><video id="cam2" playsinline muted></video></div>
+      <p id="scan2-state" class="small"></p>
+      <button id="btn-scan2-cancel">Abbrechen</button>
+    </section>
+  </main>
+
+  <section id="log-box">
+    <div class="row">
+      <h2>Protokoll</h2>
+      <button id="btn-copy-log">Protokoll kopieren</button>
+    </div>
+    <pre id="log"></pre>
+  </section>
+
+  <canvas id="scan-canvas" hidden></canvas>
+  <script src="vendor/qrcode.js"></script>
+  <script src="vendor/jsQR.js"></script>
+  <script src="codec.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
