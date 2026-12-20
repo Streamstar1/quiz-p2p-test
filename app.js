@@ -211,6 +211,15 @@
     if (!cands.length) return 'keine Host-Kandidaten (Verbindung nur möglich, wenn die Gegenseite eine echte IP liefert)';
     return cands.map((c) => (c.kind === 'ipv4' ? `${c.addr}:${c.port}` : `mDNS ${c.addr.slice(0, 8)}….local:${c.port}`)).join(', ');
   }
+  // Prüft, ob unter den Kandidaten eine typische Heim-WLAN-Adresse ist (RFC 1918).
+  // 192.0.0.x ist auf iPhones die Mobilfunk-Schnittstelle (464XLAT), nicht das WLAN.
+  function lanWarning(cands) {
+    const lan = cands.some((c) => c.kind === 'mdns' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(c.addr));
+    if (lan) return '';
+    const cell = cands.some((c) => /^192\.0\.0\./.test(c.addr));
+    return '⚠ Keine WLAN-Adresse gefunden' + (cell ? ' (192.0.0.x = Mobilfunk)' : '') +
+      '. Mobile Daten ausschalten, WLAN prüfen, Seite neu laden.';
+  }
   function send(dc, obj) {
     if (dc && dc.readyState === 'open') {
       try { dc.send(JSON.stringify(obj)); return true; } catch (e) { log('Senden fehlgeschlagen: ' + e.message); }
@@ -299,7 +308,9 @@
     const url = baseUrl() + '#o=' + b64;
     const modules = renderQr($('offer-qr'), url, 5);
     const cands = C.describeCandidates(sdp);
-    $('offer-diag').textContent = `Gerät Nr. ${slot} · ${bytes.length} Byte · QR ${modules}×${modules} · Kandidaten: ${candSummary(cands)}`;
+    const warn = lanWarning(cands);
+    $('offer-diag').textContent = `${warn ? warn + ' · ' : ''}Gerät Nr. ${slot} · ${bytes.length} Byte · QR ${modules}×${modules} · Kandidaten: ${candSummary(cands)}`;
+    if (warn) log(warn);
     state.lastOfferCode = C.groupCode(C.toB32(bytes));
     $('offer-code').textContent = state.lastOfferCode;
     log(`Angebot Nr. ${slot} erstellt (Sammeln: ${how}, ${sdp.length} Zeichen SDP → ${bytes.length} Byte). Kandidaten: ${candSummary(cands)}`);
@@ -499,7 +510,9 @@
     const text = C.ANSWER_PREFIX + C.toB64url(bytes);
     const modules = renderQr($('answer-qr'), text, 8);
     const cands = C.describeCandidates(sdp);
-    $('answer-diag').textContent = `Antwort für Nr. ${d.slot} · ${bytes.length} Byte · QR ${modules}×${modules} · eigene Kandidaten: ${candSummary(cands)}`;
+    const warn = lanWarning(cands);
+    if (warn) log(warn);
+    $('answer-diag').textContent = `${warn ? warn + ' · ' : ''}Antwort für Nr. ${d.slot} · ${bytes.length} Byte · QR ${modules}×${modules} · eigene Kandidaten: ${candSummary(cands)}`;
     log(`Antwort erzeugt (Sammeln: ${how}). Eigene Kandidaten: ${candSummary(cands)}`);
     client.answeredAt = Date.now();
     show('v-answer');

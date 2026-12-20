@@ -1,6 +1,6 @@
 // Offline-Cache: Nach dem ersten Laden mit Internet funktioniert die Seite ohne Internet.
 // Bei Änderungen an den Dateien VERSION erhöhen.
-const VERSION = 'qa-p2p-v1';
+const VERSION = 'qa-p2p-v2';
 const FILES = ['./', './index.html', './style.css', './app.js', './codec.js', './vendor/qrcode.js', './vendor/jsQR.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
